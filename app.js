@@ -31,19 +31,24 @@ const groups=[['📊','J1クラブ総合ランキング','勝点・勝率・得�
 const crest=i=>badge({op:i===3?opponents[10]:links[i][0]})
 function more(){bar('その他');main.innerHTML=groups.map(([i,t,d],j)=>menu(i,t,d,'#group/'+j)).join('')}
 function group(n){
-bar(groups[n][1],'more')
+bar(n===0?'J1総合ランキング':groups[n][1],'more')
 if(n==0||n==2){
 let fields=['勝点','試合','勝','分','負','得点','失点','得失差','勝率','平均得点','平均失点']
 let rows=table.map((a,i)=>({club:[5,4,7,17,15,9,8,1,16,0,11,12,13,3,10,2,14,6,19,18][i],v:[...a,+(a[2]/a[1]*100).toFixed(1),+(a[5]/a[1]).toFixed(2),+(a[6]/a[1]).toFixed(2)]}))
 main.innerHTML='<h2>'+(n?'J1 STANDINGS':'J1 RANKING')+'</h2><small>2026/27　12月16日時点</small>'+(n?'':'<select id="metric" aria-label="指標">'+fields.map(t=>'<option>'+t+'</option>').join('')+'</select>')+'<div id="board"></div><a href="https://www.jleague.jp/standings/j1/">Jリーグ公式の最新順位 ↗</a>'
+if(!n)main.innerHTML='<h2 class="cap">J1 RANKING</h2><div class="season">2026/2027</div><select id="metric" aria-label="ランキング指標">'+['総合順位',...fields].map(t=>'<option>'+t+'</option>').join('')+'</select><small>収録 '+rows.length+'クラブ / 有効 '+rows.filter(r=>r.v[1]>0).length+'クラブ　12/16時点</small><div id="board" class="ranks"></div><a href="https://www.jleague.jp/standings/j1/">Jリーグ公式の最新順位 ↗</a>'
 function drawBoard(){
-let k=n?0:$('metric').selectedIndex,ordered=n?rows:rows.slice().sort((a,b)=>([4,6,10].includes(k)?1:-1)*(a.v[k]-b.v[k]))
+let k=n?0:$('metric').selectedIndex-1,ordered=n||k<0?rows:rows.slice().sort((a,b)=>([4,6,10].includes(k)?1:-1)*(a.v[k]-b.v[k]))
+if(!n){
+$('board').innerHTML=ordered.map(({club,v},i)=>'<div class="rank '+(club?'':'ur')+'"><b>'+(i+1)+'</b>'+crest(club)+'<span>'+links[club][0]+'</span><strong>'+(k<0?(i+1)+'位':v[k]+(k===8?'%':''))+'</strong></div>').join('')
+return}
 $('board').innerHTML='<table><thead><tr><th>順位　クラブ</th>'+(n?fields.slice(0,8):[fields[k]]).map(s=>'<th>'+s+'</th>').join('')+'</tr></thead><tbody>'+ordered.map(({club,v},i)=>'<tr class="'+(club?'':'reds')+'"><th>'+(i+1)+' '+crest(club)+' '+links[club][0]+'</th>'+(n?v.slice(0,8):[v[k]+(k===8?'%':'')]).map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
 }
 if(!n)$('metric').onchange=drawBoard
 drawBoard();return}
 if(n===1){
-main.innerHTML='<a class="action" href="https://www.urawa-reds.co.jp/topteamtopics/">公式の最新ニュース ↗</a>'+news.map((url,i)=>menu('📰',['長崎戦の試合情報','曺貴裁監督の定例会見','冬季トレーニングキャンプ','選手紹介・南野遥海','堀之内スポーツダイレクターの取材'][i],i===4?'2026/12/16':'2026/12/17',url)).join('');return}
+const titles=['12/19(土) vs V・ファーレン長崎 試合情報','曺 貴裁監督 定例会見（12/17）','冬季トレーニングキャンプについて','選手紹介　南野 遥海','堀之内スポーツダイレクターの取材']
+main.innerHTML='<h2 class="cap">REDS NEWS</h2><small>浦和レッズ公式サイト ・ 収録'+news.length+'件</small><div class="stories">'+news.map((url,i)=>'<a href="'+url+'"><span>'+titles[i]+'<small>浦和レッズ ・ '+(i===4?'12/16':'12/17')+'</small></span>↗</a>').join('')+'</div><a href="https://www.urawa-reds.co.jp/topteamtopics/">公式の最新ニュース ↗</a>';return}
 let [a,b]=n===4?[20,23]:n===5?[23,26]:[0,20]
 main.innerHTML=n===6?'<div class="emblems">'+links.slice(0,20).map(([title],i)=>'<section>'+crest(i)+title+'</section>').join('')+'</div>':links.slice(a,b).map(([title,url],i)=>menu(n===3?crest(i):groups[n][0],title,'公式サイト ↗',url)).join('')
 }
@@ -64,19 +69,22 @@ $('people').innerHTML=data.filter(x=>position==='全員'||position===x.pos).sort
 }
 $('sort').onchange=show;show()
 }
-function bar(title,back='',label='戻る'){head.innerHTML=`<div class="bar"><a href="#${back}">‹ ${label}</a>${title}<a href="#">ホーム</a></div>`}
+function bar(title,back='',label='戻る'){head.innerHTML=`<div class="bar"><a href="#${back}">‹ ${label}</a><strong>${title}</strong><a href="#">⌂ ホーム</a><button aria-label="ページを再読み込み" title="ページを再読み込み" id="refresh">⟳</button></div>`;$('refresh').onclick=()=>location.reload()}
 const labels={S:'交代',G:'得点',Y:'警告',R:'退場'}
 function pair(m,full=false){
 let teams=[crest(0)+'浦和レッズ',badge(m)+m.op]
+if(!full){
+const names=['ガンバ|大阪','サンフレッチェ|広島','FC町田|ゼルビア','横浜F・|マリノス','アビスパ|福岡','鹿島|アントラーズ','ファジアーノ|岡山','東京|ヴェルディ','FC東京','水戸|ホーリーホック','ジェフユナイテッド|市原・千葉','V・ファーレン|長崎','柏|レイソル','ヴィッセル|神戸','京都|サンガF.C.','セレッソ|大阪','清水|エスパルス','名古屋|グランパス','川崎|フロンターレ']
+teams=[crest(0)+'浦和<br>レッズ',badge(m)+(names[opponents.indexOf(m.op)]||m.op).replace('|','<br>')]}
 if(full&&m.away)teams.reverse()
 return '<div class="pair"><b>'+teams[0]+'</b><div><span class="'+side(m)+'">'+side(m)+'</span><strong>'+(full&&m.s?m.s.join(' - '):score(m))+'</strong></div><b>'+teams[1]+'</b></div>'
 }
-function card(m){return '<a class="fixture '+result(m)+'" href="#detail/'+key(m)+'/matches"><div class="line">'+day(m)+'<b>'+({WIN:'勝利',LOSE:'敗北',DRAW:'引き分け'}[result(m)]||'試合前')+'</b></div>'+pair(m)+'</a>'}
+function card(m){return '<a class="fixture '+result(m)+'" href="#detail/'+key(m)+'/matches"><div class="line">'+day(m)+'（'+'日月火水木金土'[new Date(date(m)).getUTCDay()]+'）<b>'+({WIN:'勝利',LOSE:'敗北',DRAW:'引き分け'}[result(m)]||'試合前')+'</b></div>'+pair(m)+'</a>'}
 function list(){
 bar('試合一覧')
-main.innerHTML='<h2>J1 MATCH RESULTS</h2><select id="years" aria-label="シーズン"><option>2026/27</option><option>2025</option></select><div id="fixtures"></div>'
+main.innerHTML='<div class="listhead"><h2>J1 MATCH RESULTS</h2><select id="years" aria-label="シーズン"><option>2026/27</option><option>2025</option></select></div><small id="count"></small><div id="fixtures"></div>'
 let y=$('years');y.value=sessionStorage.getItem('season')||'2026/27'
-function refresh(){sessionStorage.setItem('season',y.value);let a=sorted().filter(m=>m.year===y.value);$('fixtures').innerHTML=a.reverse().map(card).join('')}
+function refresh(){sessionStorage.setItem('season',y.value);let a=sorted().filter(m=>m.year===y.value);$('count').textContent=a.length+'件の試合を収録';$('fixtures').innerHTML=a.reverse().map(card).join('')}
 y.onchange=refresh;refresh()
 }
 function detail(m,from){
@@ -107,7 +115,7 @@ for(const m of games){
 }
 function route(){
 const [p,id,origin]=location.hash.slice(1).split('/'),from=['current','past','matches','players'].includes(origin)?origin:'',m=games.find(x=>key(x)===id)
-document.body.classList.toggle('front',!p)
+document.body.classList.toggle('front',!p);main.className=p==='matches'||p==='past'?'matchlist':p==='group'&&['0','1'].includes(id)?'subpage':''
 if(p==='players')players()
 else if(p==='group'&&/^[0-6]$/.test(id))group(+id)
 else if(p==='more')more()
