@@ -1,4 +1,4 @@
-const key='urdmc-pages-v4', files=['./','index.html','app.js?v=4','games.js','latest.json','manifest.webmanifest','icon192.png','icon512.png','apple.png'].map(p=>new URL(p,self.registration.scope).href)
+const key='urdmc-pages-v5', files=['./','index.html','app.js?v=5','games.js','latest.json','manifest.webmanifest','icon192.png','icon512.png','apple.png'].map(p=>new URL(p,self.registration.scope).href)
 self.oninstall=e=>e.waitUntil(caches.open(key).then(c=>c.addAll(files)).then(()=>self.skipWaiting()))
 self.onactivate=e=>e.waitUntil(self.clients.claim())
 self.onfetch=e=>{
